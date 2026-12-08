@@ -94,6 +94,7 @@
       <a href="./" target="_blank">打開價格查詢頁</a>
       <button type="button" id="relockBtn">鎖定</button>
     </div>
+    <p class="err" id="syncWarn" role="status" hidden></p>
 
     <div class="card rate">
       <span>匯率　1 台幣 =</span>
@@ -119,11 +120,12 @@
 <div class="bulkbar" id="bulkBar" hidden><button class="btn" type="button" id="bulkOpen">從 Discord 公告整份更新</button></div>
 
 <style>
-  .overlay { position: fixed; inset: 0; z-index: 40; background: rgba(20, 40, 40, .35); display: flex; align-items: flex-end; justify-content: center; }
-  .sheet { width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; background: var(--paper); border-radius: 22px 22px 0 0;
-    padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(20, 40, 40, .18); }
+  .overlay { position: fixed; left: 0; right: 0; top: var(--vvt, 0px); height: var(--vvh, 100%); z-index: 40; background: rgba(20, 40, 40, .35); display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { width: 100%; max-width: 560px; max-height: calc(100% - 12px); overflow-y: auto; background: var(--paper); border-radius: 22px 22px 0 0;
+    padding: 18px 18px 0; box-shadow: 0 -10px 40px rgba(20, 40, 40, .18); }
   @media (min-width: 640px) { .overlay { align-items: center; } .sheet { border-radius: 22px; } }
-  .sheet-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .sheet-head { display: flex; align-items: center; gap: 8px; margin: -18px -18px 6px; padding: 18px 18px 6px;
+    position: sticky; top: -18px; z-index: 1; background: var(--paper); }
   .sheet-head h2 { margin: 0; font-size: 18px; flex: 1; }
   .x { width: 40px; height: 40px; border: 0; border-radius: 10px; background: var(--mist); font-size: 20px; color: var(--ink-soft); }
   .lab { display: block; font-size: 13px; color: var(--ink-soft); margin: 12px 0 4px; }
@@ -133,6 +135,10 @@
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .actions { display: flex; gap: 8px; margin-top: 16px; }
   .actions .primary { flex: 1; }
+  /* 按鈕固定在彈窗底部，手機鍵盤彈出時也看得到 */
+  .sheet .actions { position: sticky; bottom: 0; margin: 12px -18px 0; padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+    background: var(--paper); border-top: 1px solid #edf3f1; }
+  html.kb .sheet .actions { padding-bottom: 12px; }
   textarea.input { min-height: 160px; resize: vertical; line-height: 1.5; }
   .diff { margin-top: 10px; font-size: 14px; }
   .diff h3 { margin: 12px 0 4px; font-size: 14px; }
@@ -214,6 +220,11 @@
     const j = await res.json();
     if (!j.ok) throw new Error(j.error || '操作失敗');
     if (j.data) { data = j.data; render(); }
+    // 修改本身成功，只是沒同步到 GitHub：查詢頁還是會從 Apps Script 讀到新價格，只是比較慢
+    if (action !== 'list' && action !== 'preview') {
+      $('syncWarn').textContent = j.publishError ? j.publishError + '（價格已儲存，查詢頁會比較慢才看到）' : '';
+      show('syncWarn', !!j.publishError);
+    }
     return j;
   }
 
@@ -367,7 +378,8 @@
     show('delBtn', !!p);
     disarm($('delBtn'), '刪除');
     show('editView', true);
-    (p ? $('fPrice') : ($('fCat').value ? $('fName') : $('fCat'))).focus();
+    // 手機不自動跳鍵盤，先讓人看完整張表單再點要改的欄位
+    if (!matchMedia('(pointer: coarse)').matches) (p ? $('fPrice') : ($('fCat').value ? $('fName') : $('fCat'))).focus();
   }
 
   function formItem() {
@@ -514,6 +526,18 @@
   });
 
   // ---------- 關閉面板 ----------
+  // iOS 鍵盤彈出時版面高度不會縮，讓彈窗貼齊實際看得到的區域
+  const vv = window.visualViewport;
+  function fitViewport() {
+    const root = document.documentElement;
+    root.style.setProperty('--vvh', vv.height + 'px');
+    root.style.setProperty('--vvt', vv.offsetTop + 'px');
+    root.classList.toggle('kb', window.innerHeight - vv.height > 120);
+  }
+  if (vv) { vv.addEventListener('resize', fitViewport); vv.addEventListener('scroll', fitViewport); fitViewport(); }
+  document.querySelectorAll('.sheet').forEach(s => s.addEventListener('focusin', e => {
+    if (e.target.matches('input, textarea')) setTimeout(() => e.target.scrollIntoView({ block: 'nearest' }), 300);
+  }));
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { show('editView', false); show('bulkView', false); }));
   document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.hidden = true; }));
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { show('editView', false); show('bulkView', false); } });
