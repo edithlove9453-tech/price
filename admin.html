@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>拍賣價格管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1e3a3a; --ink-soft: #5b7472; --line: #dbe7e3; --paper: #fff; --mist: #f3f8f6;
+    --brand: #2f9e8f; --brand-deep: #1f7a6e; --hl: #b4452d; --danger: #c2453b;
+    --shadow: 0 1px 2px rgba(30, 58, 58, .04), 0 12px 32px -12px rgba(30, 58, 58, .14);
+  }
+  * { box-sizing: border-box; }
+  html { background: #eef6f3; }
+  body { margin: 0; min-height: 100vh; color: var(--ink); background: #eef6f3;
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; font-size: 15px; line-height: 1.55; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 24px 16px 110px; }
+  [hidden] { display: none !important; }
+  button { font: inherit; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .input { width: 100%; min-height: 46px; padding: 10px 14px; font: inherit; font-size: 16px; color: var(--ink);
+    background: var(--mist); border: 1.5px solid transparent; border-radius: 12px; outline: none; }
+  .input:focus { background: #fff; border-color: var(--brand); }
+  .btn { min-height: 46px; padding: 8px 18px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font-weight: 500; }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 700; }
+  .btn.danger { color: var(--danger); border-color: #f1cbc7; }
+  .btn.danger.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .err { color: var(--danger); font-size: 14px; min-height: 1.4em; margin: 6px 0 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <style>
+    .lock { max-width: 380px; margin: 12vh auto 0; background: var(--paper); border-radius: 22px; box-shadow: var(--shadow); padding: 28px 24px; text-align: center; }
+    .lock h1 { margin: 10px 0 4px; font-size: 22px; }
+    .lock p { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .lock .btn { width: 100%; margin-top: 10px; }
+    .lock-ico { width: 52px; height: 52px; margin: 0 auto; border-radius: 16px; display: grid; place-items: center; background: #e3f4ef; color: var(--brand-deep); }
+  </style>
+  <section class="lock" id="lockView">
+    <div class="lock-ico" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+    <h1>拍賣價格管理</h1>
+    <p>輸入管理密碼解鎖，關掉頁面就要重新輸入</p>
+    <form id="lockForm">
+      <input class="input" id="key" type="password" autocomplete="current-password" placeholder="管理密碼" aria-label="管理密碼">
+      <button class="btn primary" id="unlockBtn" type="submit">解鎖</button>
+    </form>
+    <p class="err" id="lockErr" role="alert"></p>
+  </section>
+
+  <style>
+    .head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .head h1 { margin: 0; font-size: 22px; flex: 1; }
+    .pill { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: #e3f4ef; color: var(--brand-deep); font-weight: 500; }
+    .linkbar { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--ink-soft); margin-bottom: 14px; }
+    .linkbar a, .linkbar button { color: var(--brand-deep); background: none; border: 0; padding: 0; font-size: 13px; text-decoration: underline; }
+    .card { background: var(--paper); border: 1px solid #e3eeea; border-radius: 20px; box-shadow: var(--shadow); padding: 16px 18px; margin-bottom: 12px; }
+    .rate { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .rate b { font-size: 18px; }
+    .rate .input { width: 120px; min-height: 40px; text-align: center; font-weight: 700; }
+    .rate .btn { min-height: 40px; padding: 4px 14px; }
+    .tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-bottom: 10px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+    .chips button { min-height: 36px; padding: 4px 14px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; font-size: 14px; color: var(--ink-soft); }
+    .chips button.on { border-color: var(--brand); color: var(--brand-deep); background: #e3f4ef; }
+    .group h2 { margin: 14px 0 2px; font-size: 15px; color: var(--brand-deep); }
+    .group h2 small { margin-left: 6px; font-size: 12px; font-weight: 500; color: var(--ink-soft); }
+    .row { display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; align-items: center; column-gap: 10px; width: 100%;
+      padding: 10px 6px; border: 0; border-top: 1px solid #edf3f1; background: none; text-align: left; color: inherit; border-radius: 8px; }
+    .row:hover { background: var(--mist); }
+    .row .pn { font-weight: 500; }
+    .row .pnote { display: block; font-size: 12px; color: var(--ink-soft); font-weight: 400; }
+    .row .pp { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .row .pp.none { font-weight: 400; color: #a7b8b5; }
+    .row.hl .pn, .row.hl .pnote { color: var(--hl); }
+    .cur { margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 500; background: #fbf2df; color: #8a5d12; }
+    .cur.tw { background: #e6f2fa; color: #24566f; }
+    .chev { color: #a7b8b5; }
+    .empty { margin-top: 12px; padding: 16px; border-radius: 12px; background: var(--mist); color: var(--ink-soft); text-align: center; font-size: 14px; }
+    .bulkbar { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      background: linear-gradient(to top, rgba(238, 246, 243, .98) 70%, rgba(238, 246, 243, 0)); }
+    .bulkbar .btn { display: block; width: 100%; max-width: 608px; margin: 0 auto; }
+  </style>
+  <section id="appView" hidden>
+    <div class="head"><h1>拍賣價格管理</h1><span class="pill">已解鎖</span></div>
+    <div class="linkbar">
+      <span id="updated"></span>
+      <a href="./" target="_blank">打開價格查詢頁</a>
+      <button type="button" id="relockBtn">鎖定</button>
+    </div>
+
+    <div class="card rate">
+      <span>匯率　1 台幣 =</span>
+      <b id="rateText">-</b>
+      <input class="input" id="rateInput" type="number" inputmode="decimal" min="1" step="1" hidden aria-label="匯率">
+      <span>天幣</span>
+      <button class="btn" type="button" id="rateEdit">修改</button>
+      <button class="btn primary" type="button" id="rateSave" hidden>儲存</button>
+      <button class="btn" type="button" id="rateCancel" hidden>取消</button>
+    </div>
+
+    <div class="card">
+      <div class="tools">
+        <input class="input" id="q" type="search" autocomplete="off" placeholder="搜尋要改的品項" aria-label="搜尋品項">
+        <button class="btn" type="button" id="addBtn">＋ 新增</button>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div id="list"></div>
+    </div>
+  </section>
+</div>
+
+<div class="bulkbar" id="bulkBar" hidden><button class="btn" type="button" id="bulkOpen">從 Discord 公告整份更新</button></div>
+
+<style>
+  .overlay { position: fixed; inset: 0; z-index: 40; background: rgba(20, 40, 40, .35); display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; background: var(--paper); border-radius: 22px 22px 0 0;
+    padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(20, 40, 40, .18); }
+  @media (min-width: 640px) { .overlay { align-items: center; } .sheet { border-radius: 22px; } }
+  .sheet-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .sheet-head h2 { margin: 0; font-size: 18px; flex: 1; }
+  .x { width: 40px; height: 40px; border: 0; border-radius: 10px; background: var(--mist); font-size: 20px; color: var(--ink-soft); }
+  .lab { display: block; font-size: 13px; color: var(--ink-soft); margin: 12px 0 4px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .seg button { min-height: 44px; border: 0; background: #fff; color: var(--ink-soft); font-weight: 500; }
+  .seg button.on { background: #e3f4ef; color: var(--brand-deep); font-weight: 700; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .actions { display: flex; gap: 8px; margin-top: 16px; }
+  .actions .primary { flex: 1; }
+  textarea.input { min-height: 160px; resize: vertical; line-height: 1.5; }
+  .diff { margin-top: 10px; font-size: 14px; }
+  .diff h3 { margin: 12px 0 4px; font-size: 14px; }
+  .diff .d { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid #edf3f1; }
+  .diff .d span:last-child { text-align: right; white-space: nowrap; }
+  .up { color: #9a6a12; } .add { color: var(--brand-deep); } .del { color: var(--danger); }
+  .sum { padding: 10px 12px; border-radius: 12px; background: var(--mist); font-size: 14px; color: var(--ink-soft); }
+</style>
+
+<div class="overlay" id="editView" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+    <div class="sheet-head"><h2 id="editTitle">修改品項</h2><button class="x" type="button" data-close aria-label="關閉">×</button></div>
+    <form id="editForm" novalidate>
+      <div class="grid2">
+        <div><label class="lab" for="fCat">分類</label><input class="input" id="fCat" list="catList" maxlength="20" autocomplete="off"></div>
+        <div><label class="lab" for="fPrice">起標價</label><input class="input" id="fPrice" maxlength="30" autocomplete="off" placeholder="例如 30W、10000"></div>
+      </div>
+      <datalist id="catList"></datalist>
+      <label class="lab" for="fName">品名</label>
+      <input class="input" id="fName" maxlength="40" autocomplete="off">
+      <span class="lab">幣別</span>
+      <div class="seg" id="fCur"><button type="button" data-cur="天幣">天幣</button><button type="button" data-cur="台幣">台幣</button></div>
+      <label class="lab" for="fNote">備註</label>
+      <input class="input" id="fNote" maxlength="200" autocomplete="off" placeholder="選填，例如：戰略物資，不列入三拍">
+      <p class="err" id="editErr" role="alert"></p>
+      <div class="actions">
+        <button class="btn danger" type="button" id="delBtn">刪除</button>
+        <button class="btn primary" type="submit" id="saveBtn">儲存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="overlay" id="bulkView" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bulkTitle">
+    <div class="sheet-head"><h2 id="bulkTitle">從公告整份更新</h2><button class="x" type="button" data-close aria-label="關閉">×</button></div>
+    <p style="margin:0 0 10px;font-size:14px;color:var(--ink-soft)">在 Discord 長按公告選「複製文字」，整則貼在下面，會自動列出跟目前價格不同的地方。</p>
+    <textarea class="input" id="bulkText" placeholder="(12/04修正-目前價格都已經是接近市場半價...)&#10;&#10;武器類&#10;1.祝福武士刀 30W&#10;..." aria-label="公告內容"></textarea>
+    <div class="diff" id="bulkDiff"></div>
+    <p class="err" id="bulkErr" role="alert"></p>
+    <div class="actions">
+      <button class="btn danger" type="button" id="restoreBtn">還原上一版</button>
+      <button class="btn primary" type="button" id="importBtn" disabled>確認更新</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 60; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 14px; max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 14px;
+    background: #1e3a3a; color: #fff; box-shadow: 0 12px 32px rgba(20, 40, 40, .3); font-size: 14px; }
+  .toast.bad { background: var(--danger); }
+  .toast button { border: 0; background: none; color: #9fe1cb; font-weight: 700; padding: 4px 0; }
+</style>
+<div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="toastUndo" hidden>復原</button></div>
+
+<script src="config.js"></script>
+<script>
+{
+  const API = window.PRICE_API_BASE;
+  const $ = id => document.getElementById(id);
+  let KEY = '';          // 管理密碼只放在記憶體，關掉頁面就消失
+  let data = null;
+  const st = { q: '', cat: '', editing: null, cur: '' };
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+  function show(id, on) { $(id).hidden = !on; }
+  function priceText(p) { return p.price ? p.price + ' ' + p.cur : '未定'; }
+
+  // 所有寫入都走 POST；內容是純文字，瀏覽器不會多送一次預檢請求
+  async function call(action, extra) {
+    const res = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ action: action, key: KEY }, extra || {})) });
+    if (!res.ok) throw new Error('連線失敗（' + res.status + '）');
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.error || '操作失敗');
+    if (j.data) { data = j.data; render(); }
+    return j;
+  }
+
+  // ---------- 提示與復原 ----------
+  let toastTimer = null;
+  let undoFn = null;
+  function toast(text, opts) {
+    opts = opts || {};
+    $('toastText').textContent = text;
+    $('toast').className = 'toast' + (opts.bad ? ' bad' : '');
+    undoFn = opts.undo || null;
+    show('toastUndo', !!undoFn);
+    show('toast', true);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => show('toast', false), opts.undo ? 7000 : 3500);
+  }
+  $('toastUndo').addEventListener('click', async () => {
+    const fn = undoFn;
+    undoFn = null;
+    show('toast', false);
+    if (!fn) return;
+    try { await fn(); toast('已復原'); } catch (e) { toast(e.message, { bad: true }); }
+  });
+
+  // ---------- 解鎖 ----------
+  $('lockForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const key = $('key').value;
+    if (!key) { $('lockErr').textContent = '請輸入管理密碼'; return; }
+    $('unlockBtn').disabled = true;
+    $('lockErr').textContent = '';
+    KEY = key;
+    try {
+      await call('list');
+      $('key').value = '';
+      show('lockView', false); show('appView', true); show('bulkBar', true);
+    } catch (err) {
+      KEY = '';
+      $('lockErr').textContent = err.message;
+    } finally {
+      $('unlockBtn').disabled = false;
+    }
+  });
+  $('relockBtn').addEventListener('click', () => {
+    KEY = ''; data = null;
+    show('appView', false); show('bulkBar', false); show('lockView', true);
+    $('key').focus();
+  });
+
+  // ---------- 列表 ----------
+  function groups() {
+    const out = [];
+    (data.items || []).forEach(p => {
+      let g = out.find(x => x.cat === p.cat);
+      if (!g) { g = { cat: p.cat, items: [] }; out.push(g); }
+      g.items.push(p);
+    });
+    return out;
+  }
+
+  function render() {
+    if (!data) return;
+    $('updated').textContent = data.updatedAt ? '價格更新：' + data.updatedAt : '';
+    $('rateText').textContent = data.rate;
+    const gs = groups();
+    if (st.cat && !gs.some(g => g.cat === st.cat)) st.cat = '';
+
+    const chips = $('chips');
+    chips.replaceChildren();
+    [''].concat(gs.map(g => g.cat)).forEach(c => {
+      const b = el('button', c === st.cat ? 'on' : '', c || '全部');
+      b.type = 'button';
+      b.addEventListener('click', () => { st.cat = c; render(); });
+      chips.appendChild(b);
+    });
+    $('catList').replaceChildren(...gs.map(g => { const o = el('option'); o.value = g.cat; return o; }));
+
+    const list = $('list');
+    list.replaceChildren();
+    let shown = 0;
+    gs.forEach(g => {
+      if (st.cat && g.cat !== st.cat) return;
+      const items = g.items.filter(p => !st.q || [p.name, p.price, p.cur, p.note].join(' ').toLowerCase().indexOf(st.q) >= 0);
+      if (!items.length) return;
+      shown += items.length;
+      const sec = el('section', 'group');
+      const h = el('h2', null, g.cat);
+      h.appendChild(el('small', null, items.length + ' 項'));
+      sec.appendChild(h);
+      items.forEach(p => {
+        const row = el('button', 'row' + (p.note.indexOf('戰略物資') >= 0 ? ' hl' : ''));
+        row.type = 'button';
+        const left = el('span');
+        left.appendChild(el('span', 'pn', p.name));
+        if (p.note) left.appendChild(el('span', 'pnote', p.note));
+        const pp = el('span', 'pp' + (p.price ? '' : ' none'), p.price || '未定');
+        if (p.price && p.cur) pp.appendChild(el('span', 'cur' + (p.cur === '台幣' ? ' tw' : ''), p.cur));
+        row.append(left, pp, el('span', 'chev', '›'));
+        row.addEventListener('click', () => openEdit(p));
+        sec.appendChild(row);
+      });
+      list.appendChild(sec);
+    });
+    if (!shown) list.appendChild(el('div', 'empty', st.q ? '找不到「' + st.q + '」，可以按「＋ 新增」加進去' : '目前沒有品項'));
+  }
+  $('q').addEventListener('input', () => { st.q = $('q').value.trim().toLowerCase(); render(); });
+
+  // ---------- 匯率 ----------
+  function rateMode(edit) {
+    show('rateText', !edit); show('rateEdit', !edit);
+    show('rateInput', edit); show('rateSave', edit); show('rateCancel', edit);
+    if (edit) { $('rateInput').value = data.rate; $('rateInput').focus(); }
+  }
+  $('rateEdit').addEventListener('click', () => rateMode(true));
+  $('rateCancel').addEventListener('click', () => rateMode(false));
+  $('rateSave').addEventListener('click', async () => {
+    const before = data.rate;
+    const rate = Number($('rateInput').value);
+    if (!(rate > 0)) { toast('匯率請填大於 0 的數字', { bad: true }); return; }
+    $('rateSave').disabled = true;
+    try {
+      await call('rate', { rate: rate });
+      rateMode(false);
+      toast('匯率已改成 ' + rate, { undo: () => call('rate', { rate: before }) });
+    } catch (e) { toast(e.message, { bad: true }); }
+    $('rateSave').disabled = false;
+  });
+
+  // ---------- 單筆修改、新增、刪除 ----------
+  function setCur(c) {
+    st.cur = c;
+    document.querySelectorAll('#fCur button').forEach(b => b.classList.toggle('on', b.dataset.cur === c));
+  }
+  document.querySelectorAll('#fCur button').forEach(b => b.addEventListener('click', () => setCur(st.cur === b.dataset.cur ? '' : b.dataset.cur)));
+
+  // 台幣是純數字，有 W 或「元起標」的是天幣；只在還沒選幣別時幫忙猜
+  $('fPrice').addEventListener('input', () => {
+    const v = $('fPrice').value.trim();
+    if (!st.editing && v && !st.cur) setCur(/W|w|元起標/.test(v) ? '天幣' : '台幣');
+  });
+
+  function openEdit(p) {
+    st.editing = p ? { cat: p.cat, name: p.name } : null;
+    $('editTitle').textContent = p ? '修改品項' : '新增品項';
+    $('fCat').value = p ? p.cat : (st.cat || '');
+    $('fName').value = p ? p.name : (st.q && !p ? $('q').value.trim() : '');
+    $('fPrice').value = p ? p.price : '';
+    $('fNote').value = p ? p.note : '';
+    setCur(p ? p.cur : '');
+    $('editErr').textContent = '';
+    show('delBtn', !!p);
+    disarm($('delBtn'), '刪除');
+    show('editView', true);
+    (p ? $('fPrice') : ($('fCat').value ? $('fName') : $('fCat'))).focus();
+  }
+
+  function formItem() {
+    return { cat: $('fCat').value.trim(), name: $('fName').value.trim(), price: $('fPrice').value.trim(), cur: st.cur, note: $('fNote').value.trim() };
+  }
+
+  $('editForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const item = formItem();
+    if (!item.cat) { $('editErr').textContent = '請填分類'; $('fCat').focus(); return; }
+    if (!item.name) { $('editErr').textContent = '請填品名'; $('fName').focus(); return; }
+    if (item.price && !item.cur) { $('editErr').textContent = '請選幣別'; return; }
+    if (!item.price) item.cur = '';
+    const orig = st.editing;
+    $('saveBtn').disabled = true;
+    $('editErr').textContent = '';
+    try {
+      const r = await call('save', { orig: orig, item: item });
+      show('editView', false);
+      const key = { cat: item.cat, name: item.name };
+      if (orig) toast('已儲存「' + item.name + '」', { undo: () => call('save', { orig: key, item: r.before }) });
+      else toast('已新增「' + item.name + '」', { undo: () => call('remove', { orig: key }) });
+    } catch (err) {
+      $('editErr').textContent = err.message;
+    }
+    $('saveBtn').disabled = false;
+  });
+
+  // 刪除、還原這類動作要按兩次，避免誤觸；網頁裡不用 confirm()
+  function arm(btn, label) {
+    if (btn.classList.contains('armed')) return true;
+    btn.classList.add('armed');
+    btn.textContent = label;
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => disarm(btn), 4000);
+    return false;
+  }
+  function disarm(btn, label) {
+    btn.classList.remove('armed');
+    btn.textContent = label || btn.dataset.label || btn.textContent;
+  }
+  $('delBtn').dataset.label = '刪除';
+  $('restoreBtn').dataset.label = '還原上一版';
+
+  $('delBtn').addEventListener('click', async () => {
+    if (!arm($('delBtn'), '再按一次刪除')) return;
+    disarm($('delBtn'));
+    $('delBtn').disabled = true;
+    try {
+      const r = await call('remove', { orig: st.editing });
+      show('editView', false);
+      toast('已刪除「' + r.removed.name + '」', { undo: () => call('save', { orig: null, item: r.removed, at: r.at }) });
+    } catch (err) {
+      $('editErr').textContent = err.message;
+    }
+    $('delBtn').disabled = false;
+  });
+  $('addBtn').addEventListener('click', () => openEdit(null));
+
+  // ---------- 從公告整份更新 ----------
+  let previewTimer = null;
+  let previewSeq = 0;
+  $('bulkOpen').addEventListener('click', () => {
+    $('bulkText').value = '';
+    $('bulkDiff').replaceChildren();
+    $('bulkErr').textContent = '';
+    $('importBtn').disabled = true;
+    $('importBtn').textContent = '確認更新';
+    disarm($('restoreBtn'), '還原上一版');
+    show('bulkView', true);
+    $('bulkText').focus();
+  });
+
+  // 貼上後自動預覽，不用另外按按鈕
+  $('bulkText').addEventListener('input', () => {
+    $('importBtn').disabled = true;
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(preview, 600);
+  });
+
+  async function preview() {
+    const text = $('bulkText').value;
+    const seq = ++previewSeq;
+    $('bulkErr').textContent = '';
+    if (text.trim().length < 10) { $('bulkDiff').replaceChildren(); return; }
+    $('bulkDiff').replaceChildren(el('div', 'sum', '比對中…'));
+    try {
+      const r = await call('preview', { text: text });
+      if (seq !== previewSeq) return;
+      renderDiff(r.summary, r.diff);
+    } catch (err) {
+      if (seq !== previewSeq) return;
+      $('bulkDiff').replaceChildren();
+      $('bulkErr').textContent = err.message;
+    }
+  }
+
+  function renderDiff(sum, diff) {
+    const box = $('bulkDiff');
+    box.replaceChildren();
+    const n = diff.changed.length + diff.added.length + diff.removed.length;
+    const tooFew = sum.count < sum.minItems;
+    box.appendChild(el('div', 'sum', tooFew
+      ? '只解析到 ' + sum.count + ' 項，看起來沒有貼到完整公告'
+      : '公告共 ' + sum.count + ' 項，跟目前價格比有 ' + n + ' 筆不同'));
+    const section = (title, rows, fmt) => {
+      if (!rows.length) return;
+      box.appendChild(el('h3', null, title + '（' + rows.length + '）'));
+      rows.forEach(x => { const d = el('div', 'd'); const f = fmt(x); d.append(el('span', null, f[0]), el('span', f[2], f[1])); box.appendChild(d); });
+    };
+    section('價格變動', diff.changed, x => [x.to.name, priceText(x.from) + ' → ' + priceText(x.to) + (x.from.cat !== x.to.cat ? '（' + x.from.cat + ' → ' + x.to.cat + '）' : ''), 'up']);
+    section('新增', diff.added, x => [x.name, priceText(x), 'add']);
+    section('移除', diff.removed, x => [x.name, '刪除', 'del']);
+    if (sum.skipped.length) box.appendChild(el('p', 'err', '看不懂、已略過的行：' + sum.skipped.join(' / ')));
+    if (sum.note) box.appendChild(el('p', null, '說明也會更新成：' + sum.note));
+    $('importBtn').disabled = tooFew || n === 0;
+    $('importBtn').textContent = n ? '確認更新 ' + n + ' 筆' : '沒有變動';
+  }
+
+  $('importBtn').addEventListener('click', async () => {
+    $('importBtn').disabled = true;
+    try {
+      await call('import', { text: $('bulkText').value });
+      show('bulkView', false);
+      toast('價格表已更新', { undo: () => call('restore') });
+    } catch (err) {
+      $('bulkErr').textContent = err.message;
+      $('importBtn').disabled = false;
+    }
+  });
+
+  $('restoreBtn').addEventListener('click', async () => {
+    if (!arm($('restoreBtn'), '再按一次還原')) return;
+    disarm($('restoreBtn'));
+    $('restoreBtn').disabled = true;
+    try {
+      await call('restore');
+      show('bulkView', false);
+      toast('已還原成上一版');
+    } catch (err) {
+      $('bulkErr').textContent = err.message;
+    }
+    $('restoreBtn').disabled = false;
+  });
+
+  // ---------- 關閉面板 ----------
+  document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { show('editView', false); show('bulkView', false); }));
+  document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.hidden = true; }));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { show('editView', false); show('bulkView', false); } });
+
+  $('key').focus();
+}
+</script>
+</body>
+</html>

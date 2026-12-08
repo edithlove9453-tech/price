@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>拍賣價格</title>
+<!-- Discord、LINE 貼連結時顯示的預覽 -->
+<meta name="description" content="聯盟寶物起標價格，可搜尋品項、依分類瀏覽、台幣換算天幣">
+<meta property="og:type" content="website">
+<meta property="og:title" content="拍賣價格">
+<meta property="og:description" content="聯盟寶物起標價格，可搜尋品項、依分類瀏覽、台幣換算天幣">
+<meta name="theme-color" content="#2f9e8f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1e3a3a; --ink-soft: #5b7472; --line: #dbe7e3; --paper: #fff; --mist: #f3f8f6;
+    --brand: #2f9e8f; --brand-deep: #1f7a6e; --hl: #b4452d;
+    --shadow: 0 1px 2px rgba(30, 58, 58, .04), 0 12px 32px -12px rgba(30, 58, 58, .14);
+  }
+  * { box-sizing: border-box; }
+  html { background: #eef6f3; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--ink);
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; font-size: 15px; line-height: 1.55;
+    background: radial-gradient(900px 420px at 110% -10%, rgba(140, 203, 230, .35), transparent 60%),
+      radial-gradient(700px 380px at -20% 10%, rgba(47, 158, 143, .16), transparent 60%), #eef6f3;
+    background-attachment: fixed;
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 32px 18px 60px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <style>
+    .hero { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+    .emblem { width: 52px; height: 52px; flex: none; border-radius: 16px; display: grid; place-items: center;
+      background: linear-gradient(140deg, #fff, #dff1ec); border: 1px solid #cfe5df; box-shadow: var(--shadow); }
+    .hero h1 { margin: 0; font-family: "Noto Serif TC", serif; font-size: 26px; letter-spacing: 3px; line-height: 1.2; }
+    .hero p { margin: 2px 0 0; color: var(--ink-soft); font-size: 14px; }
+  </style>
+  <header class="hero">
+    <div class="emblem" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2f9e8f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
+    </div>
+    <div>
+      <h1>拍賣價格</h1>
+      <p>聯盟寶物起標價格，可搜尋品項、換算台幣與天幣</p>
+    </div>
+  </header>
+
+  <style>
+    .card { background: var(--paper); border: 1px solid #e3eeea; border-radius: 22px; box-shadow: var(--shadow); padding: 20px 22px 24px; }
+    .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 13px; color: var(--ink-soft); margin-bottom: 10px; }
+    .meta .warn { color: var(--hl); }
+    .note { margin: 0 0 10px; padding: 10px 14px; border-radius: 12px; background: #e6f2fa; color: #24566f; font-size: 14px; }
+    .note:empty { display: none; }
+    .sub { margin: 0 0 14px; font-size: 13px; color: var(--ink-soft); }
+    .tools { display: grid; gap: 10px; margin-bottom: 6px; }
+    .input { width: 100%; min-height: 46px; padding: 10px 14px; font: inherit; font-size: 16px; color: var(--ink);
+      background: var(--mist); border: 1.5px solid transparent; border-radius: 12px; outline: none; }
+    .input:focus { background: #fff; border-color: var(--brand); }
+    .rate { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-soft); white-space: nowrap; }
+    .rate .input { width: 112px; min-height: 40px; padding: 6px 10px; text-align: center; font-weight: 700; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chips button { min-height: 36px; padding: 4px 14px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff;
+      font: inherit; font-size: 14px; font-weight: 500; color: var(--ink-soft); cursor: pointer; }
+    .chips button.on { border-color: var(--brand); color: var(--brand-deep); background: #e3f4ef; }
+    .chips button:focus-visible, .input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  </style>
+  <main class="card">
+    <div class="meta"><span id="updated">讀取中…</span><span id="status"></span></div>
+    <div class="note" id="note"></div>
+    <p class="sub">價格後面標示幣別：天幣（W＝萬）或台幣。台幣價格下方的「≈」是依匯率換算的天幣，僅供參考。紅字為戰略物資，不列入第 3 標，詳見備註與競標規則。</p>
+    <div class="tools">
+      <label class="rate" for="rate">匯率　1 台幣 =
+        <input class="input" id="rate" type="number" inputmode="decimal" min="1" step="1" value="2300">
+        天幣</label>
+      <input class="input" id="q" type="search" autocomplete="off" placeholder="搜尋品名或備註，例如：流星雨、項鍊、綁魂體" enterkeyhint="search">
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <style>
+      .group h2 { margin: 18px 0 2px; font-size: 16px; color: var(--brand-deep); }
+      .group h2 small { margin-left: 6px; font-size: 12px; font-weight: 500; color: var(--ink-soft); }
+      .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; padding: 9px 0; border-top: 1px solid #edf3f1; }
+      .group h2 + .row { border-top: 0; }
+      .row .pn { font-weight: 500; }
+      .row .pp { font-weight: 700; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .row .pp.none { font-weight: 400; color: #a7b8b5; }
+      .row .cur { margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 500; background: #fbf2df; color: #8a5d12; }
+      .row .cur.tw { background: #e6f2fa; color: #24566f; }
+      .row .conv { display: block; font-size: 12px; font-weight: 500; color: var(--ink-soft); }
+      .row .pnote { grid-column: 1 / -1; font-size: 12px; color: var(--ink-soft); }
+      .row.hl .pn, .row.hl .pnote { color: var(--hl); }
+      .row mark { background: #fff1b8; color: inherit; border-radius: 3px; }
+      .row[hidden], .group[hidden] { display: none; }
+      .empty { margin-top: 14px; padding: 16px; border-radius: 12px; background: var(--mist); color: var(--ink-soft); text-align: center; font-size: 14px; }
+    </style>
+    <div id="list"><div class="empty">讀取中…</div></div>
+    <div class="empty" id="none" hidden>找不到符合的品項</div>
+  </main>
+
+</div>
+
+<script src="config.js"></script>
+<script>
+{
+  const API_URL = window.PRICE_API_BASE + '?api=price';
+  const CACHE_KEY = 'price-cache-v1';
+  const DEFAULT_RATE = 2300;
+
+  const $ = id => document.getElementById(id);
+  const state = { data: null, cat: '', q: '' };
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+
+  // 一萬以上用 W 表示，跟價格表的寫法一致
+  function formatGameCoin(n) {
+    if (n < 10000) return Math.round(n).toLocaleString('en-US');
+    return (Math.round(n / 1000) / 10).toLocaleString('en-US') + 'W';
+  }
+
+  // 資料來自試算表，一律用 textContent 組畫面，不用 innerHTML
+  function render(data) {
+    state.data = data;
+    $('updated').textContent = data.updatedAt ? '價格更新：' + data.updatedAt : '';
+    $('note').textContent = data.note || '';
+    if (!$('rate').dataset.touched) $('rate').value = data.rate || DEFAULT_RATE;
+
+    const groups = [];
+    (data.items || []).forEach(p => {
+      let g = groups.find(x => x.cat === p.cat);
+      if (!g) { g = { cat: p.cat, items: [] }; groups.push(g); }
+      g.items.push(p);
+    });
+    if (state.cat && !groups.some(g => g.cat === state.cat)) state.cat = '';
+
+    const chips = $('chips');
+    chips.innerHTML = '';
+    [''].concat(groups.map(g => g.cat)).forEach(c => {
+      const b = el('button', c === state.cat ? 'on' : '', c || '全部');
+      b.type = 'button';
+      b.addEventListener('click', () => { state.cat = c; render(state.data); });
+      chips.appendChild(b);
+    });
+
+    const list = $('list');
+    list.innerHTML = '';
+    if (!groups.length) list.appendChild(el('div', 'empty', '目前沒有價格資料'));
+    groups.forEach(g => {
+      const sec = el('section', 'group');
+      sec.dataset.cat = g.cat;
+      const h = el('h2', null, g.cat);
+      h.appendChild(el('small', null, g.items.length + ' 項'));
+      sec.appendChild(h);
+      g.items.forEach(p => {
+        const note = p.note || '';
+        const row = el('div', 'row' + (note.indexOf('戰略物資') >= 0 ? ' hl' : ''));
+        row.dataset.search = [g.cat, p.name, p.price, p.cur, note].join(' ').toLowerCase();
+        row.appendChild(el('span', 'pn', p.name));
+        const pp = el('span', 'pp' + (p.price ? '' : ' none'), p.price || '未定');
+        if (p.price && p.cur) pp.appendChild(el('span', 'cur' + (p.cur === '台幣' ? ' tw' : ''), p.cur));
+        // 台幣而且是純數字才換算，例如 10000、100,000
+        const twd = Number(String(p.price).replace(/,/g, ''));
+        if (p.cur === '台幣' && /^[\d,]+$/.test(p.price) && twd > 0) {
+          row.dataset.twd = twd;
+          pp.appendChild(el('span', 'conv'));
+        }
+        row.appendChild(pp);
+        if (note) row.appendChild(el('span', 'pnote', note));
+        sec.appendChild(row);
+      });
+      list.appendChild(sec);
+    });
+    updateConversions();
+    filter();
+  }
+
+  function updateConversions() {
+    let rate = Number($('rate').value);
+    if (!(rate > 0)) rate = (state.data && state.data.rate) || DEFAULT_RATE;
+    document.querySelectorAll('.row[data-twd]').forEach(r => {
+      r.querySelector('.conv').textContent = '≈ ' + formatGameCoin(Number(r.dataset.twd) * rate) + ' 天幣';
+    });
+  }
+
+  function filter() {
+    const q = state.q;
+    let shown = 0;
+    document.querySelectorAll('.group').forEach(g => {
+      let n = 0;
+      g.querySelectorAll('.row').forEach(r => {
+        const ok = (!state.cat || g.dataset.cat === state.cat) && (!q || r.dataset.search.indexOf(q) >= 0);
+        r.hidden = !ok;
+        if (ok) n++;
+        markName(r.querySelector('.pn'), ok ? q : '');
+      });
+      g.hidden = n === 0;
+      shown += n;
+    });
+    $('none').hidden = shown > 0 || !document.querySelector('.group');
+  }
+
+  // 搜尋字標黃：只動文字節點
+  function markName(span, q) {
+    const name = span.textContent;
+    const i = q ? name.toLowerCase().indexOf(q) : -1;
+    span.textContent = '';
+    if (i < 0) { span.textContent = name; return; }
+    span.appendChild(document.createTextNode(name.slice(0, i)));
+    span.appendChild(el('mark', null, name.slice(i, i + q.length)));
+    span.appendChild(document.createTextNode(name.slice(i + q.length)));
+  }
+
+  $('q').addEventListener('input', () => { state.q = $('q').value.trim().toLowerCase(); filter(); });
+  $('rate').addEventListener('input', () => { $('rate').dataset.touched = '1'; updateConversions(); });
+
+  // 先顯示上次讀到的資料，Apps Script 回應比較慢，避免畫面空白
+  function readCache() {
+    try { return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { return null; }
+  }
+  function writeCache(data) {
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (e) { /* 無痕模式等情況存不了，略過 */ }
+  }
+
+  const cached = readCache();
+  if (cached && Array.isArray(cached.items)) {
+    render(cached);
+    $('status').textContent = '更新中…';
+  }
+
+  fetch(API_URL)
+    .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+    .then(data => {
+      if (!data || !Array.isArray(data.items)) throw new Error('資料格式不對');
+      writeCache(data);
+      render(data);
+      $('status').textContent = '';
+    })
+    .catch(err => {
+      console.warn('價格讀取失敗', err);
+      $('status').textContent = cached ? '讀取失敗，顯示上次的資料' : '';
+      $('status').className = 'warn';
+      if (!cached) $('list').replaceChildren(el('div', 'empty', '讀取失敗，請稍後重新整理'));
+    });
+}
+</script>
+</body>
+</html>
